@@ -3,33 +3,33 @@
 
 direction: down
 
-no: "NO SENSOR  (preso a lata)" {
+no: "SENSOR" {
   style.fill: "#eaf3ff"
   style.stroke: "#2a5d9f"
 
-  sensor: "DS18B20\nsonda estanque de aco inox" {
+  sensor: "DS18B20\nSensor de Temperatura" {
     shape: cylinder
   }
-  esp: "ESP32-C3 SuperMini\nRISC-V RV32IMC | single-core | sem MMU" {
+  esp: "ESP32-C3 SuperMini" {
     style.fill: "#ffffff"
-    aquisicao: "sensor_temp\nvalida + mediana movel"
-    enlace: "net_link\nbuffer circular + POST"
+    aquisicao: "sensor_temp\nValidação + Mediana Móvel"
+    enlace: "net_link\nBuffer + HTTP POST"
     led: "status_led\nGPIO 8"
   }
   fonte: "Powerbank 5 V" {
     shape: rectangle
   }
 
-  sensor -> esp.aquisicao: "1-Wire\nGPIO 4 + pull-up 4k7"
+  sensor -> esp.aquisicao: "GPIO 4 + pull-up 4.7k"
   esp.aquisicao -> esp.enlace: "leitura valida"
   fonte -> esp: "USB"
 }
 
-central: "CENTRAL  (fica com o usuario)" {
+central: "SERVIDOR CENTRAL" {
   style.fill: "#eefaf0"
   style.stroke: "#2f7d4f"
 
-  rpi: "Raspberry Pi 3\nARM Cortex-A53 | quad-core | Linux" {
+  rpi: "Raspberry Pi 3" {
     style.fill: "#ffffff"
     ingestao: "infra/receptor\nvalida, reconstroi tempo, mede perda"
     nucleo: "nucleo/\nestados + estimador  (codigo puro)"
@@ -40,7 +40,7 @@ central: "CENTRAL  (fica com o usuario)" {
     painel: "hmi/painel\nLCD + buzzer + LED"
   }
 
-  ap: "Ponto de acesso Wi-Fi\nSSID PontoCerto | gateway 10.42.0.1" {
+  ap: "Ponto de acesso Wi-Fi\nSSID PontoCerto" {
     shape: hexagon
   }
 
@@ -54,7 +54,7 @@ central: "CENTRAL  (fica com o usuario)" {
 cliente: "CLIENTE" {
   style.fill: "#fdf3e7"
   style.stroke: "#a86a20"
-  pwa: "PWA no celular\ntela unica, sem dependencia externa"
+  pwa: "App Mobile"
 }
 
 no.esp.enlace -> central.rpi.ingestao: "HTTP POST /api/telemetria\n1 Hz | lote em array"

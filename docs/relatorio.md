@@ -28,11 +28,10 @@ ponto de medição fixo, sem nó móvel. Nenhum estima o tempo restante até a f
 ideal a partir de um único sensor.
 
 **No contexto da disciplina**, o projeto é um sistema heterogêneo de dois
-processadores cuja divisão de papéis decorre de restrição física: o **ESP32-C3**
-(RISC-V RV32IMC, single-core, sem MMU) executa um laço periódico determinístico
-preso à lata; o **Raspberry Pi 3** (ARM Cortex-A53 quad-core, Linux) concentra
-tarefas concorrentes sob escalonamento não determinístico. O contraste entre os
-dois modelos de execução é o objeto de estudo.
+processadores cuja divisão de papéis decorre de restrição física: 
+
+* **ESP32-C3 (Nó Móvel):** RISC-V RV32IMC, single-core, *bare-metal/FreeRTOS*. Executa a aquisição periódica, filtragem inicial e fica preso ao recipiente.
+* **Raspberry Pi 3 (Central):** ARM Cortex-A53 quad-core, Linux. Atua como Access Point local, processa a curva de resfriamento, persiste dados e serve a interface web.
 
 ## 2. Objetivos
 
@@ -43,7 +42,7 @@ de rede externa.
 **Específicos:**
 1. Aquisição não bloqueante por DS18B20, com validação das falhas do sensor e filtragem.
 2. Comunicação sem fio que preserve as leituras durante indisponibilidade de rede.
-3. Classificação com histerese e previsão por ajuste da curva de resfriamento.
+3. Prever o tempo restante ($t_{ETA}$) através de ajuste linear da Lei do Resfriamento de Newton no plano $(T, dT/dt)$.
 4. Persistência do histórico resistente a reinicialização.
 5. Duas saídas: aplicação web no celular e painel físico local.
 6. Validação por testes automatizados e experimentos de bancada.
@@ -65,9 +64,7 @@ de rede externa.
 | RF10 | Alertar na chegada ao ponto | Buzzer, LED, LCD e celular disparam uma vez, na transição |
 | RF11 | Alertar risco de congelamento | Padrão sonoro distinto em `GELADA_DEMAIS` |
 | RF12 | Configurar a faixa alvo | Perfis e valores personalizados, pelo celular |
-| RF13 | Registrar e exibir histórico | Persistência e curva das últimas N minutos |
-| RF14 | Informar saúde do enlace | RSSI, pacotes recebidos e perdidos, idade da última leitura |
-| RF15 | Exibir o endereço da central | IP no LCD durante a inicialização |
+| RF13 | Registrar e exibir histórico | Persistência e curva dos últimas N minutos |
 
 ## 4. Requisitos não funcionais
 
@@ -78,11 +75,9 @@ de rede externa.
 | RNF03 | Tolerar queda de rede | Nenhuma leitura perdida em interrupções de até 30 min |
 | RNF04 | Tolerar falha de sensor | Sistema operante, falha sinalizada pelo LED |
 | RNF05 | Alerta não repetitivo | Histerese de 0,3 °C na fronteira da faixa |
-| RNF06 | Reconstruir a linha do tempo | Lote atrasado reposicionado por `uptime_ms` |
-| RNF07 | Núcleo testável sem hardware | `nucleo/` não importa GPIO, rede ou banco |
-| RNF08 | Autonomia do nó | Operação contínua por toda a sessão de uso |
-| RNF09 | Interface autocontida | Nenhum recurso externo (CDN, fonte, biblioteca remota) |
-| RNF10 | Código documentado | Docstrings no padrão Google |
+| RNF06 | Núcleo testável sem hardware | `nucleo/` não importa GPIO, rede ou banco |
+| RNF07 | Autonomia do nó | Operação contínua por toda a sessão de uso |
+| RNF08 | Código documentado | Docstrings no padrão Google |
 
 ## 5. Arquitetura
 
@@ -247,7 +242,6 @@ seguindo o método dos experimentos 7 e 8.
 | T08 | Detecção de `OFFLINE` por timeout | RF06 |
 | T09 | Estimador recupera τ e T_amb de curva sintética com ruído | RF07, RF08 |
 | T10 | Estimador identifica alvo inalcançável | RF09 |
-| T11 | Repositório grava lote e consulta janela | RF13 |
 
 T09 tem valor metodológico: gera-se uma curva a partir de valores **conhecidos**
 de τ e T_amb, soma-se ruído, e verifica-se que o estimador recupera ambos dentro
