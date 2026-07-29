@@ -1,0 +1,64 @@
+# PontoCerto - Arquitetura de blocos (arquitetura fisica)
+# Renderizar: d2 arquitetura-blocos.d2 arquitetura-blocos.svg
+
+direction: down
+
+no: "NO SENSOR  (preso a lata)" {
+  style.fill: "#eaf3ff"
+  style.stroke: "#2a5d9f"
+
+  sensor: "DS18B20\nsonda estanque de aco inox" {
+    shape: cylinder
+  }
+  esp: "ESP32-C3 SuperMini\nRISC-V RV32IMC | single-core | sem MMU" {
+    style.fill: "#ffffff"
+    aquisicao: "sensor_temp\nvalida + mediana movel"
+    enlace: "net_link\nbuffer circular + POST"
+    led: "status_led\nGPIO 8"
+  }
+  fonte: "Powerbank 5 V" {
+    shape: rectangle
+  }
+
+  sensor -> esp.aquisicao: "1-Wire\nGPIO 4 + pull-up 4k7"
+  esp.aquisicao -> esp.enlace: "leitura valida"
+  fonte -> esp: "USB"
+}
+
+central: "CENTRAL  (fica com o usuario)" {
+  style.fill: "#eefaf0"
+  style.stroke: "#2f7d4f"
+
+  rpi: "Raspberry Pi 3\nARM Cortex-A53 | quad-core | Linux" {
+    style.fill: "#ffffff"
+    ingestao: "infra/receptor\nvalida, reconstroi tempo, mede perda"
+    nucleo: "nucleo/\nestados + estimador  (codigo puro)"
+    banco: "infra/repositorio\nSQLite" {
+      shape: cylinder
+    }
+    web: "web/servidor\nAPI + PWA"
+    painel: "hmi/painel\nLCD + buzzer + LED"
+  }
+
+  ap: "Ponto de acesso Wi-Fi\nSSID PontoCerto | gateway 10.42.0.1" {
+    shape: hexagon
+  }
+
+  rpi.ingestao -> rpi.nucleo: "Leitura"
+  rpi.ingestao -> rpi.banco: "grava"
+  rpi.nucleo -> rpi.painel: "EstadoLata"
+  rpi.nucleo -> rpi.web: "EstadoLata"
+  rpi.banco -> rpi.web: "historico"
+}
+
+cliente: "CLIENTE" {
+  style.fill: "#fdf3e7"
+  style.stroke: "#a86a20"
+  pwa: "PWA no celular\ntela unica, sem dependencia externa"
+}
+
+no.esp.enlace -> central.rpi.ingestao: "HTTP POST /api/telemetria\n1 Hz | lote em array"
+central.rpi.web -> cliente.pwa: "HTTP GET /api/estado\n1 Hz"
+cliente.pwa -> central.rpi.web: "HTTP POST /api/alvo"
+central.ap -> no.esp: "Wi-Fi 2,4 GHz"
+central.ap -> cliente.pwa: "Wi-Fi 2,4 GHz"
