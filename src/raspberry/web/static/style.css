@@ -1,0 +1,168 @@
+/*
+  Sem fonte remota: a rede da central nao tem internet, entao so entram famílias
+  que ja existem no aparelho. O mesmo vale para qualquer outro recurso.
+*/
+
+:root {
+  --fundo: #0b1020;
+  --cartao: #151b33;
+  --borda: #263056;
+  --texto: #e8ecff;
+  --apagado: #939dc8;
+  --quente: #ff7a4d;
+  --ponto: #38d39f;
+  --gelada: #4db8ff;
+  --neutro: #939dc8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 0 2rem;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.1rem 0.6rem;
+}
+
+.topo h1 { font-size: 1.15rem; margin: 0; letter-spacing: 0.04em; }
+
+.enlace {
+  font-size: 0.78rem;
+  color: var(--apagado);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+.enlace.offline { color: var(--quente); border-color: var(--quente); }
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0 1.1rem;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.cartao h2 {
+  margin: 0 0 0.7rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--apagado);
+  font-weight: 600;
+}
+
+.leitura { text-align: center; padding: 1.4rem 1rem; }
+
+.temperatura {
+  font-size: 4.2rem;
+  font-weight: 200;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.unidade { font-size: 1.6rem; color: var(--apagado); margin-left: 0.15rem; }
+
+.posicao {
+  margin-top: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.previsao { margin-top: 0.35rem; font-size: 1rem; color: var(--texto); }
+.confianca { margin-top: 0.2rem; font-size: 0.78rem; color: var(--apagado); }
+
+.leitura.quente .posicao, .leitura.quente .temperatura { color: var(--quente); }
+.leitura.ponto  .posicao, .leitura.ponto  .temperatura { color: var(--ponto); }
+.leitura.gelada .posicao, .leitura.gelada .temperatura { color: var(--gelada); }
+.leitura.sem    .posicao, .leitura.sem    .temperatura { color: var(--neutro); }
+
+canvas { width: 100%; height: auto; display: block; }
+
+.legenda {
+  margin-top: 0.5rem;
+  font-size: 0.74rem;
+  color: var(--apagado);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.chave { display: inline-block; width: 0.85rem; height: 0.2rem; border-radius: 2px; }
+.chave.serie { background: var(--ponto); }
+.chave.alvo { background: rgba(56, 211, 159, 0.28); margin-left: 0.8rem; }
+
+.perfis { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.perfis button, .personalizado button {
+  background: #1e2647;
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.perfis button.ativo { background: var(--ponto); color: #06231a; border-color: var(--ponto); }
+
+.personalizado {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.personalizado label { font-size: 0.85rem; color: var(--apagado); }
+
+.personalizado input {
+  width: 4.6rem;
+  background: #0e1430;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  color: var(--texto);
+  padding: 0.35rem 0.45rem;
+  font-size: 0.9rem;
+}
+
+.personalizado button { border-radius: 8px; }
+
+.aviso { margin: 0.6rem 0 0; font-size: 0.8rem; color: var(--quente); min-height: 1rem; }
+
+.diagnostico dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.diagnostico dt { color: var(--apagado); }
+.diagnostico dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+footer {
+  margin-top: 1.4rem;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--apagado);
+}

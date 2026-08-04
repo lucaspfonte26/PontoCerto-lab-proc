@@ -1,0 +1,16 @@
+# Central do PontoCerto.
+#
+# Em producao NAO ha dependencia externa: servidor (http.server), banco
+# (sqlite3) e JSON vem da biblioteca padrao do Python 3. Isso e proposital — o
+# Raspberry fica sem internet enquanto e o ponto de acesso da rede, e cada
+# `pip install` seria uma chance a mais de o sistema nao subir na demonstracao.
+#
+# Os pacotes de hardware ja vem no Raspberry Pi OS e por isso nao sao instalados
+# aqui:
+#   gpiozero  -> buzzer (GPIO 4) e LED (GPIO 17)
+#   smbus     -> LCD1602 no barramento I2C
+# Se faltarem, os drivers caem sozinhos em modo simulado e a central continua
+# funcionando pela interface web.
+
+# Desenvolvimento e testes:
+pytest>=7.0

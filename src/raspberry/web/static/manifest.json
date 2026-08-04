@@ -1,0 +1,12 @@
+{
+  "name": "PontoCerto",
+  "short_name": "PontoCerto",
+  "description": "Monitor de temperatura de bebidas com previsao do ponto ideal",
+  "start_url": "index.html",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "lang": "pt-BR"
+}

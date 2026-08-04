@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>PontoCerto</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    Nada nesta pagina vem de fora. A central e o ponto de acesso da rede e nao
+    tem internet: nenhum CDN, fonte remota ou biblioteca externa e alcancavel.
+    O grafico e desenhado a mao em <canvas> pelo mesmo motivo.
+  -->
+  <header class="topo">
+    <h1>PontoCerto</h1>
+    <span id="enlace" class="enlace" title="qualidade do enlace">--</span>
+  </header>
+
+  <main>
+    <section class="cartao leitura" id="cartao">
+      <div class="temperatura">
+        <span id="temperatura">--.-</span><span class="unidade">&deg;C</span>
+      </div>
+      <div class="posicao" id="posicao">aguardando o n&oacute;</div>
+      <div class="previsao" id="previsao">&nbsp;</div>
+      <div class="confianca" id="confianca">&nbsp;</div>
+    </section>
+
+    <section class="cartao">
+      <h2>Curva de temperatura</h2>
+      <canvas id="grafico" width="640" height="260" role="img"
+              aria-label="Grafico da temperatura ao longo do tempo"></canvas>
+      <div class="legenda">
+        <span class="chave serie"></span> temperatura
+        <span class="chave alvo"></span> faixa ideal
+      </div>
+    </section>
+
+    <section class="cartao">
+      <h2>Faixa ideal</h2>
+      <div id="perfis" class="perfis"></div>
+      <form id="form-alvo" class="personalizado">
+        <label>m&iacute;n <input id="minimo" type="number" step="0.1" value="2"></label>
+        <label>m&aacute;x <input id="maximo" type="number" step="0.1" value="5"></label>
+        <button type="submit">Aplicar</button>
+      </form>
+      <p id="aviso-alvo" class="aviso"></p>
+    </section>
+
+    <section class="cartao diagnostico">
+      <h2>Diagn&oacute;stico</h2>
+      <dl>
+        <dt>Sinal</dt><dd id="rssi">--</dd>
+        <dt>Perda de pacotes</dt><dd id="perda">--</dd>
+        <dt>&Uacute;ltima leitura</dt><dd id="idade">--</dd>
+        <dt>&Uacute;ltimo contato</dt><dd id="contato">--</dd>
+        <dt>Ambiente estimado</dt><dd id="ambiente">--</dd>
+        <dt>Constante t&eacute;rmica</dt><dd id="tau">--</dd>
+      </dl>
+    </section>
+  </main>
+
+  <footer>
+    PCS3732 &middot; Andr&eacute; Terra &middot; Daniel Fialho &middot; Lucas Fontenele
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
