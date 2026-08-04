@@ -1,0 +1,41 @@
+# --- Material de trabalho interno (nao entra no repositorio publico) ---
+docs/superpowers/
+docs/specs/
+docs/plans/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Banco de dados gerado em execucao ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Arduino / ESP32 ---
+build/
+*.elf
+*.bin
+*.hex
+*.map
+
+# --- Sistema operacional ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Editores ---
+.vscode/
+.idea/
+*.swp
+
+# --- Credenciais locais ---
+# config.h e versionado com valores de exemplo; sobrescritas locais ficam aqui.
+config_local.h
+.env

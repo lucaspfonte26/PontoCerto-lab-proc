@@ -28,10 +28,11 @@ ponto de medição fixo, sem nó móvel. Nenhum estima o tempo restante até a f
 ideal a partir de um único sensor.
 
 **No contexto da disciplina**, o projeto é um sistema heterogêneo de dois
-processadores cuja divisão de papéis decorre de restrição física: 
-
-* **ESP32-C3 (Nó Móvel):** RISC-V RV32IMC, single-core, *bare-metal/FreeRTOS*. Executa a aquisição periódica, filtragem inicial e fica preso ao recipiente.
-* **Raspberry Pi 3 (Central):** ARM Cortex-A53 quad-core, Linux. Atua como Access Point local, processa a curva de resfriamento, persiste dados e serve a interface web.
+processadores cuja divisão de papéis decorre de restrição física: o **ESP32-C3**
+(RISC-V RV32IMC, single-core, sem MMU) executa um laço periódico determinístico
+preso à lata; o **Raspberry Pi 3** (ARM Cortex-A53 quad-core, Linux) concentra
+tarefas concorrentes sob escalonamento não determinístico. O contraste entre os
+dois modelos de execução é o objeto de estudo.
 
 ## 2. Objetivos
 
@@ -42,7 +43,7 @@ de rede externa.
 **Específicos:**
 1. Aquisição não bloqueante por DS18B20, com validação das falhas do sensor e filtragem.
 2. Comunicação sem fio que preserve as leituras durante indisponibilidade de rede.
-3. Prever o tempo restante ($t_{ETA}$) através de ajuste linear da Lei do Resfriamento de Newton no plano $(T, dT/dt)$.
+3. Classificação com histerese e previsão por ajuste da curva de resfriamento.
 4. Persistência do histórico resistente a reinicialização.
 5. Duas saídas: aplicação web no celular e painel físico local.
 6. Validação por testes automatizados e experimentos de bancada.
@@ -57,14 +58,16 @@ de rede externa.
 | RF03 | Filtrar ruído | Mediana móvel de 5 amostras; pico isolado não se propaga |
 | RF04 | Transmitir à central | POST a 1 Hz com `seq` e `uptime_ms` por leitura |
 | RF05 | Preservar leituras sem rede | Buffer de 30 min no nó; reenvio em lote ao reconectar |
-| RF06 | Classificar quanto à faixa alvo | `SEM_DADOS`, `OFFLINE`, `QUENTE_DEMAIS`, `NO_PONTO`, `GELADA_DEMAIS` |
+| RF06 | Classificar quanto à faixa alvo | `SEM_DADOS`, `OFFLINE`, `QUENTE_DEMAIS`, `NO_PONTO`, `GELADA_DEMAIS`; `OFFLINE` decorre da ausência de **contato**, não da idade do dado |
 | RF07 | Indicar tendência térmica | `ESFRIANDO`, `ESQUENTANDO` ou `ESTAVEL` |
 | RF08 | Prever tempo até o alvo | Estimativa em segundos com nível de confiança |
 | RF09 | Identificar alvo inalcançável | Informar a condição em vez de estimar |
 | RF10 | Alertar na chegada ao ponto | Buzzer, LED, LCD e celular disparam uma vez, na transição |
 | RF11 | Alertar risco de congelamento | Padrão sonoro distinto em `GELADA_DEMAIS` |
 | RF12 | Configurar a faixa alvo | Perfis e valores personalizados, pelo celular |
-| RF13 | Registrar e exibir histórico | Persistência e curva dos últimas N minutos |
+| RF13 | Registrar e exibir histórico | Persistência e curva das últimas N minutos |
+| RF14 | Informar saúde do enlace | RSSI, pacotes recebidos e perdidos, idade da última leitura e do último contato |
+| RF15 | Exibir o endereço da central | IP no LCD durante a inicialização |
 
 ## 4. Requisitos não funcionais
 
@@ -75,9 +78,11 @@ de rede externa.
 | RNF03 | Tolerar queda de rede | Nenhuma leitura perdida em interrupções de até 30 min |
 | RNF04 | Tolerar falha de sensor | Sistema operante, falha sinalizada pelo LED |
 | RNF05 | Alerta não repetitivo | Histerese de 0,3 °C na fronteira da faixa |
-| RNF06 | Núcleo testável sem hardware | `nucleo/` não importa GPIO, rede ou banco |
-| RNF07 | Autonomia do nó | Operação contínua por toda a sessão de uso |
-| RNF08 | Código documentado | Docstrings no padrão Google |
+| RNF06 | Reconstruir a linha do tempo | Lote atrasado reposicionado por `uptime_ms` |
+| RNF07 | Núcleo testável sem hardware | `nucleo/` não importa GPIO, rede ou banco |
+| RNF08 | Autonomia do nó | Operação contínua por toda a sessão de uso |
+| RNF09 | Interface autocontida | Nenhum recurso externo (CDN, fonte, biblioteca remota) |
+| RNF10 | Código documentado | Docstrings no padrão Google |
 
 ## 5. Arquitetura
 
@@ -198,15 +203,24 @@ integrantes trabalharem em paralelo sem dependência mútua.
 **C1 — nó → central.** `POST /api/telemetria`:
 
 ```json
-{"id": "lata01", "rssi": -58,
+{"id": "lata01", "rssi": -58, "uptime_ms": 1860000,
  "leituras": [{"seq": 1234, "t": 7.42, "uptime_ms": 998877}]}
 ```
 
 `leituras` é **sempre** array: operação normal é lote de 1, recuperação de queda é
 lote de N — um caminho de código, sem caso especial. `seq` mede perda de pacotes;
-`uptime_ms` reconstrói a linha do tempo de leituras atrasadas. Sem ele, um lote de
-recuperação seria carimbado inteiro com o instante de chegada e a curva ficaria
-inutilizável.
+o `uptime_ms` de cada leitura reconstrói a linha do tempo de amostras atrasadas.
+Sem ele, um lote de recuperação seria carimbado inteiro com o instante de chegada
+e a curva ficaria inutilizável.
+
+O `uptime_ms` do topo é o relógio do nó no instante do **envio**, e não o de
+nenhuma leitura. Ele foi acrescentado na semana 2, ao se verificar que o nó drena
+o buffer do mais antigo para o mais novo, 60 leituras por POST: no primeiro POST
+de uma recuperação, a amostra mais recente do lote pode ter meia hora de idade.
+Com apenas os carimbos das leituras, a central só poderia supor que ela acabou de
+ser medida — e empurraria meia hora de curva para o presente, anulando a razão de
+existir do buffer. Com o campo, a central estima **uma vez** a diferença entre os
+dois relógios e posiciona cada amostra onde ela de fato ocorreu.
 
 **C2 — núcleo → apresentação.** O objeto `EstadoLata`: temperatura, posição,
 tendência, faixa alvo, estimativa e saúde do enlace.
@@ -242,6 +256,7 @@ seguindo o método dos experimentos 7 e 8.
 | T08 | Detecção de `OFFLINE` por timeout | RF06 |
 | T09 | Estimador recupera τ e T_amb de curva sintética com ruído | RF07, RF08 |
 | T10 | Estimador identifica alvo inalcançável | RF09 |
+| T11 | Repositório grava lote e consulta janela | RF13 |
 
 T09 tem valor metodológico: gera-se uma curva a partir de valores **conhecidos**
 de τ e T_amb, soma-se ruído, e verifica-se que o estimador recupera ambos dentro
