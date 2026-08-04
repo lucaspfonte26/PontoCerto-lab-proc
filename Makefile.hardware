@@ -1,0 +1,127 @@
+# =============================================================================
+# PontoCerto — atalhos para a bancada de verdade.
+#
+# Roda NO RASPBERRY PI 3. Ordem de um dia de demonstracao, do zero:
+#
+#     make -f Makefile.hardware verificar   confere o que o sistema precisa
+#     make -f Makefile.hardware rede        cria a rede Wi-Fi PontoCerto
+#     make -f Makefile.hardware central     sobe a central
+#
+# O no sensor e gravado a parte, pela Arduino IDE ou pelo alvo `gravar`.
+# Para rodar sem hardware nenhum, use o Makefile.simulado.
+# =============================================================================
+
+CENTRAL_DIR := src/raspberry
+FIRMWARE_DIR := src/esp32/pontocerto_node
+
+PYTHON ?= python3
+PORTA  ?= 8000
+BANCO  ?= pontocerto.db
+ID     ?= lata01
+
+SSID  ?= PontoCerto
+SENHA ?= pontocerto2026
+
+# ESP32-C3 SuperMini. `USBCDCOnBoot=cdc` mantem o Serial pela USB-C, senao o
+# log do no some depois da gravacao.
+PLACA  ?= esp32:esp32:esp32c3:USBCDCOnBoot=cdc
+SERIAL ?= /dev/ttyACM0
+
+.PHONY: ajuda verificar rede rede-parar central ip teste servico servico-remover \
+        firmware gravar monitorar limpar
+
+ajuda:
+	@echo "PontoCerto — bancada real (Raspberry Pi 3 + ESP32-C3)"
+	@echo ""
+	@echo "  make -f Makefile.hardware verificar   confere Python, I2C, GPIO e o LCD"
+	@echo "  make -f Makefile.hardware rede        cria a rede Wi-Fi '$(SSID)'"
+	@echo "  make -f Makefile.hardware central     sobe a central com LCD, buzzer e LED"
+	@echo "  make -f Makefile.hardware ip          mostra o endereco para o celular"
+	@echo ""
+	@echo "  make -f Makefile.hardware firmware    compila o no (arduino-cli)"
+	@echo "  make -f Makefile.hardware gravar      grava o no em $(SERIAL)"
+	@echo "  make -f Makefile.hardware monitorar   le o Serial do no"
+	@echo ""
+	@echo "  make -f Makefile.hardware servico     central sobe sozinha no boot"
+	@echo "  make -f Makefile.hardware teste       suite completa (nao precisa de hardware)"
+	@echo ""
+	@echo "Fiacao do DS18B20: dados no GPIO 4, pull-up de 4,7 kOhm para o 3V3."
+
+## Confere o que costuma faltar, antes de descobrir no meio da demonstracao.
+verificar:
+	@echo "== Python =="
+	@$(PYTHON) --version
+	@echo ""
+	@echo "== Bibliotecas de hardware (ausentes = drivers caem em modo simulado) =="
+	@$(PYTHON) -c "import smbus; print('  smbus    OK')" 2>/dev/null || echo "  smbus    FALTA  (sudo apt install python3-smbus)"
+	@$(PYTHON) -c "import gpiozero; print('  gpiozero OK')" 2>/dev/null || echo "  gpiozero FALTA  (sudo apt install python3-gpiozero)"
+	@echo ""
+	@echo "== Barramento I2C (o LCD costuma responder em 0x27 ou 0x3f) =="
+	@test -e /dev/i2c-1 && echo "  /dev/i2c-1 presente" || echo "  /dev/i2c-1 AUSENTE  (habilite em: sudo raspi-config > Interface Options > I2C)"
+	@which i2cdetect >/dev/null 2>&1 && i2cdetect -y 1 || echo "  i2cdetect ausente (sudo apt install i2c-tools)"
+
+## Cria o ponto de acesso. A central e o gateway da rede, e e por isso que o
+## firmware pode deixar SERVIDOR_HOST vazio: ele pergunta ao DHCP quem e.
+rede:
+	sudo nmcli device wifi hotspot ssid $(SSID) password $(SENHA)
+	@echo "rede '$(SSID)' no ar, senha '$(SENHA)'"
+
+rede-parar:
+	sudo nmcli connection down Hotspot
+
+## Sobe a central de verdade: sem --simulado, os drivers abrem LCD, buzzer e LED.
+central:
+	cd $(CENTRAL_DIR) && $(PYTHON) main.py --porta $(PORTA) --banco $(BANCO) --id $(ID)
+
+## O numero que a pessoa digita no celular. Tambem aparece no LCD no arranque.
+ip:
+	@cd $(CENTRAL_DIR) && $(PYTHON) -c "from main import descobrir_ip; print('http://%s:$(PORTA)' % descobrir_ip())"
+
+teste:
+	$(PYTHON) -m pytest
+
+## Compila o firmware do no. Precisa do arduino-cli e do core do ESP32:
+##     arduino-cli core install esp32:esp32
+##     arduino-cli lib install OneWire DallasTemperature
+firmware:
+	arduino-cli compile --fqbn $(PLACA) $(FIRMWARE_DIR)
+
+gravar: firmware
+	arduino-cli upload --fqbn $(PLACA) --port $(SERIAL) $(FIRMWARE_DIR)
+
+monitorar:
+	arduino-cli monitor --port $(SERIAL) --config baudrate=115200
+
+## Instala a central como servico. No dia da apresentacao, um Raspberry que
+## depende de alguem abrir um terminal e um ponto de falha a mais: assim ela
+## volta sozinha depois de qualquer queda de energia.
+servico:
+	@printf '%s\n' \
+	  '[Unit]' \
+	  'Description=Central do PontoCerto' \
+	  'After=network.target' \
+	  '' \
+	  '[Service]' \
+	  'Type=simple' \
+	  'User=$(USER)' \
+	  'WorkingDirectory=$(CURDIR)/$(CENTRAL_DIR)' \
+	  'ExecStart=$(shell which $(PYTHON)) main.py --porta $(PORTA) --banco $(BANCO) --id $(ID)' \
+	  'Restart=on-failure' \
+	  'RestartSec=5' \
+	  '' \
+	  '[Install]' \
+	  'WantedBy=multi-user.target' \
+	  | sudo tee /etc/systemd/system/pontocerto.service > /dev/null
+	sudo systemctl daemon-reload
+	sudo systemctl enable --now pontocerto
+	@echo "servico no ar. Log: journalctl -u pontocerto -f"
+
+servico-remover:
+	-sudo systemctl disable --now pontocerto
+	sudo rm -f /etc/systemd/system/pontocerto.service
+	sudo systemctl daemon-reload
+
+limpar:
+	rm -f $(CENTRAL_DIR)/$(BANCO)
+	rm -rf .pytest_cache
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +

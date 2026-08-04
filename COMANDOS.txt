@@ -1,0 +1,25 @@
+Simulado (sem hardware)
+
+  make -f Makefile.simulado central   # terminal 1
+  make -f Makefile.simulado no        # terminal 2
+  Abre http://127.0.0.1:8000.
+
+  make -f Makefile.simulado queda            # queda de rede + dreno do buffer
+  make -f Makefile.simulado falha            # sensor desconectado (-127 C)
+  make -f Makefile.simulado no TAU=900 AMBIENTE=-18   # curva realista de congelador
+  make -f Makefile.simulado teste            # 295 testes
+  make -f Makefile.simulado limpar           # apaga banco e caches
+
+Hardware real (no Raspberry)
+
+  make -f Makefile.hardware verificar   # Python, I2C, GPIO, LCD
+  make -f Makefile.hardware rede        # cria a Wi-Fi PontoCerto
+  make -f Makefile.hardware central     # sobe a central
+  make -f Makefile.hardware ip          # endereco para o celular
+
+  ESP32:
+  make -f Makefile.hardware gravar SERIAL=/dev/ttyACM0
+  make -f Makefile.hardware monitorar
+
+  Demo-day:
+  make -f Makefile.hardware servico     # central sobe sozinha no boot

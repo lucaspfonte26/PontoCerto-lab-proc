@@ -1,0 +1,193 @@
+Projeto – Diretrizes Gerais
+
+O projeto será desenvolvido de forma incremental ao longo de quatro semanas, seguindo boas práticas de documentação, controle de versionamento, revisão por pares e testes. A cada semana, os grupos deverão disponibilizar uma nova Release no GitHub e realizar a entrega do PDF correspondente no Moodle, permitindo o acompanhamento da evolução do projeto.
+
+O repositório GitHub deverá ser público, sob pena de desconto severo na nota.
+
+A avaliação será realizada pelo professor, considerando tanto a qualidade técnica do projeto (entregáveis finais) quanto a evolução ao longo das entregas.
+
+Cronograma
+Semana	Atividade	Entrega
+1	Estruturação do Projeto	Repositório GitHub criado e organizado, documentação inicial em Markdown, primeira Release no GitHub e envio do PDF correspondente no Moodle. Obter motivação, especificação de requisitos, arquitetura proposta entregue em relatórios anteriores e refinar.
+2	Avaliação por Pares	Revisão da especificação de outro grupo por meio de GitHub Issues, atualização da documentação com resultados dos testes iniciais, segunda Release no GitHub e envio do PDF atualizado no Moodle.
+3	Estruturação do Relatório	Estruturação do relatório final, refinamento da documentação e dos diagramas, terceira Release no GitHub e envio do PDF atualizado no Moodle com novas evidências de testes experimentais realizados.
+4	Entrega Final e Apresentação	Entrega completa do projeto (apresentação, código e relatório), Release final no GitHub, envio do PDF final no Moodle e apresentação do projeto.
+Entregas Semanais
+Em todas as semanas, cada grupo deverá:
+
+Atualizar o repositório GitHub;
+
+Criar uma Release correspondente à entrega da semana;
+
+Disponibilizar um PDF da documentação no Moodle;
+
+Manter o histórico de desenvolvimento por meio de commits incrementais (p.ex.: não fazer mega commits, usar branches e PR - mas lembrar que deve existir apenas uma branch na entrega final).
+
+As entregas semanais serão utilizadas para acompanhar a evolução do projeto e verificar o desenvolvimento incremental da solução.
+
+Organização do Repositório
+
+Recomenda-se a seguinte estrutura:
+
+projeto/ (raiz)
+│
+├── docs/
+│   ├── relatorio.md (ou equivalente feito no Latex)
+│   ├── diagramas/arquivos feitos no D2 diagrams (fonte editável e figuras)
+│   ├── figuras/ (outras figuras)
+│
+├── src/(código fonte em Python por exemplo. Se utilizar ESP e Rasp, fazer uma pasta para cada um)
+│
+├── tests/(testes automatizados, se aplicável)
+│
+├── README.md (decrição breve do projeto e da organização das pastas, e como rodar o projeto)
+│
+└── LICENSE (o repositório será público, então usar uma licença como GNU é sugerido)
+
+OBS.: também convém adicionar um gitignore. SOMENTE UMA BRANCH (main) NA ENTREGA FINAL.
+Documentação
+A documentação deverá ser desenvolvida inicialmente em Markdown, podendo posteriormente ser convertida para LaTeX (Overleaf) para a versão final.
+
+O relatório deverá conter, no mínimo:
+
+Motivação/Justificativa (aqui pode colocar links de projetos similares encontrados)
+
+Objetivos (objetivos geral e objetivos específicos do projeto)
+
+Requisitos funcionais
+
+Requisitos não funcionais
+
+Diagramas da arquitetura
+
+Arquitetura física
+
+Arquitetura de software (modelagem estática e comportamental por exemplo)
+
+Ferramentas utilizadas
+
+Linguagens
+
+Bibliotecas/Frameworks
+
+Hardware
+
+Metodologia de desenvolvimento
+
+Testes planejados/Resultados obtidos (esta seção é de testes planejados nas primeiras entregas, e vira de resultados obtidos conforme os testes forem sendo realizados ao longo da implementação).
+
+Conclusões (refletir se os objetivos foram cumpridos, se todos os requisitos foram satisfeitos, dificuldades encontradas e lições aprendidas, direções para trabalhos futuros).
+
+O relatório final deverá possuir no máximo 20 páginas de conteúdo, desconsiderando referências e anexos.
+
+As referências bibliográficas deverão seguir as normas da ABNT (atenção a citações diretas e indiretas e referências cruzadas).
+
+Código-Fonte
+O repositório deverá conter:
+
+única branch (main)
+
+código organizado;
+
+README atualizado com instruções de instalação e execução;
+
+documentação do projeto com evidências dos testes realizados;
+
+histórico de commits incrementais;
+
+Testes
+O projeto deverá apresentar uma estratégia de validação da solução, incluindo:
+
+casos de teste planejados;
+
+rastreabilidade entre requisitos e testes;
+
+evidências da execução dos testes (quando aplicável).
+
+Ponto Extra: grupos que implementarem testes automatizados poderão receber bonificação na nota, desde que os testes sejam pertinentes e demonstrem efetivamente a validação do sistema.
+
+Avaliação por Pares (Semana 2)
+Na segunda semana, cada grupo será responsável por revisar a especificação de outro grupo utilizando GitHub Issues.
+
+As Issues deverão conter sugestões técnicas construtivas e objetivas, podendo abordar aspectos como:
+
+requisitos;
+
+arquitetura e diagramas;
+
+organização do projeto;
+
+documentação;
+
+testes planejados;
+
+estratégias de desenvolvimento;
+
+oportunidades de melhoria.
+
+Exemplos de Issues:
+
+requisito incompleto ou ambíguo;
+
+inconsistência entre requisitos e diagramas;
+
+sugestões de ferramentas;
+
+melhoria na arquitetura proposta.
+
+Além do projeto revisado, também será considerada a qualidade da revisão realizada. Serão avaliados aspectos como:
+
+pertinência e clareza das sugestões;
+
+fundamentação técnica;
+
+contribuição efetiva para a melhoria do projeto avaliado.
+
+A abertura de um grande número de Issues, por si só, não implica melhor avaliação. O foco será a qualidade, relevância e utilidade das contribuições realizadas.
+
+Apresentação Final (semana 4)
+A apresentação de até 10 minutos deverá contemplar:
+
+motivação do projeto/problema abordado;
+
+solução proposta;
+
+arquitetura do sistema;
+
+demonstração do funcionamento;
+
+resultados obtidos/testes realizados;
+
+considerações finais sobre dificuldades encontradas/trabalhos futuros.
+
+Ponto extra: apresentações realizadas integralmente em inglês receberão bonificação na nota.
+
+Critérios Gerais de Avaliação
+A nota final será atribuída exclusivamente pelo professor, considerando o conjunto do trabalho desenvolvido ao longo da disciplina.
+
+Serão observados, entre outros aspectos:
+
+qualidade técnica da solução (arquitetura) e sua implementação;
+
+organização do repositório;
+
+documentação do código (usando padrão docstring do Google por exemplo);
+
+evolução semanal do projeto e uso adequado do GitHub (commits, PR, Issues);
+
+consistência entre requisitos, arquitetura e testes;
+
+participação na revisão por pares e qualidade das sugestões realizadas durante a avaliação por pares;
+
+apresentação final.
+
+Bonificações poderão ser concedidas para:
+
+implementação de testes automatizados;
+
+realização da apresentação em inglês.
+
+Essas bonificações não substituem os critérios principais de avaliação, mas poderão incrementar a nota final conforme a qualidade do trabalho apresentado.
+
+
+Última atualização: segunda-feira, 27 jul. 2026, 10:29

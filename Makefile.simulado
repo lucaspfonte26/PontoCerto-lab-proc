@@ -1,0 +1,106 @@
+# =============================================================================
+# PontoCerto — atalhos para rodar SEM hardware nenhum.
+#
+# Sobe a central e um no sensor virtual que fala o mesmo contrato do firmware.
+# Serve para desenvolver a interface, exercitar o estimador e reproduzir os
+# cenarios de rede sem montar a bancada.
+#
+#     make -f Makefile.simulado            lista os alvos
+#     make -f Makefile.simulado central    terminal 1
+#     make -f Makefile.simulado no         terminal 2
+#
+# Para a bancada de verdade, use o Makefile.hardware.
+# =============================================================================
+
+CENTRAL_DIR := src/raspberry
+
+# No Raspberry e no Linux o interpretador e `python3`; no Windows so existe
+# `python`. Detectar aqui evita que o mesmo alvo precise de duas versoes.
+ifeq ($(OS),Windows_NT)
+    PYTHON ?= python
+    ABRIR  := start
+else
+    PYTHON ?= python3
+    ABRIR  := xdg-open
+endif
+
+PORTA  ?= 8000
+BANCO  ?= pontocerto.db
+ID     ?= lata01
+
+# Parametros da lata simulada. O tau padrao e curto de proposito: uma lata real
+# no congelador tem tau entre 900 e 1800 s, e ninguem acompanha meia hora de
+# terminal para ver se a interface funciona.
+TAU      ?= 120
+INICIO   ?= 25
+AMBIENTE ?= -5
+SEMENTE  ?=
+
+NO_ARGS := --central 127.0.0.1:$(PORTA) --id $(ID) \
+           --tau $(TAU) --inicio $(INICIO) --ambiente $(AMBIENTE)
+ifneq ($(SEMENTE),)
+    NO_ARGS += --semente $(SEMENTE)
+endif
+
+.PHONY: ajuda central no queda falha demo teste teste-e2e web limpar
+
+ajuda:
+	@echo "PontoCerto — modo simulado (sem Raspberry, sem ESP32)"
+	@echo ""
+	@echo "  make -f Makefile.simulado central     sobe a central   (terminal 1)"
+	@echo "  make -f Makefile.simulado no          sobe o no virtual (terminal 2)"
+	@echo "  make -f Makefile.simulado web         abre http://127.0.0.1:$(PORTA)"
+	@echo ""
+	@echo "  make -f Makefile.simulado queda       no com queda de rede e dreno do buffer"
+	@echo "  make -f Makefile.simulado falha       no com o sensor desconectando (-127 C)"
+	@echo "  make -f Makefile.simulado demo        central + no no mesmo terminal (POSIX)"
+	@echo ""
+	@echo "  make -f Makefile.simulado teste       suite completa"
+	@echo "  make -f Makefile.simulado teste-e2e   so os testes ponta a ponta"
+	@echo "  make -f Makefile.simulado limpar      apaga banco e caches"
+	@echo ""
+	@echo "Variaveis:  TAU=$(TAU)  INICIO=$(INICIO)  AMBIENTE=$(AMBIENTE)  PORTA=$(PORTA)"
+	@echo "Exemplo:    make -f Makefile.simulado no TAU=900 AMBIENTE=-18"
+
+## Sobe a central com LCD, buzzer e LED simulados.
+central:
+	cd $(CENTRAL_DIR) && $(PYTHON) main.py --simulado --porta $(PORTA) --banco $(BANCO) --id $(ID)
+
+## Sobe o no virtual. A lata gela e a central classifica em tempo real.
+no:
+	cd $(CENTRAL_DIR) && $(PYTHON) -u -m ferramentas.no_simulado $(NO_ARGS)
+
+## Derruba a rede por 90 s. O no guarda no buffer e drena em lotes de 60 quando
+## volta — e a curva do periodo sem contato aparece no lugar certo do grafico.
+queda:
+	cd $(CENTRAL_DIR) && $(PYTHON) -u -m ferramentas.no_simulado $(NO_ARGS) --queda-em 60 --queda-por 90
+
+## Sensor desconectado: o DS18B20 devolve -127 C e a central tem de descartar.
+falha:
+	cd $(CENTRAL_DIR) && $(PYTHON) -u -m ferramentas.no_simulado $(NO_ARGS) --sentinela-em 30
+
+## Central e no no mesmo terminal. Precisa de shell POSIX (Linux, macOS, Git
+## Bash). O `trap` garante que a central morre junto com o Ctrl+C, senao ela
+## ficaria segurando a porta e o proximo `make central` falharia.
+demo:
+	@cd $(CENTRAL_DIR) && \
+	 $(PYTHON) main.py --simulado --porta $(PORTA) --banco $(BANCO) --id $(ID) & \
+	 CENTRAL=$$!; \
+	 trap "kill $$CENTRAL 2>/dev/null" EXIT INT TERM; \
+	 sleep 2; \
+	 echo "central em http://127.0.0.1:$(PORTA) — Ctrl+C encerra os dois"; \
+	 cd $(CENTRAL_DIR) && $(PYTHON) -u -m ferramentas.no_simulado $(NO_ARGS)
+
+teste:
+	$(PYTHON) -m pytest
+
+teste-e2e:
+	$(PYTHON) -m pytest tests/test_ponta_a_ponta.py -v
+
+web:
+	$(ABRIR) http://127.0.0.1:$(PORTA)
+
+limpar:
+	rm -f $(CENTRAL_DIR)/$(BANCO)
+	rm -rf .pytest_cache
+	find . -name __pycache__ -type d -prune -exec rm -rf {} +
